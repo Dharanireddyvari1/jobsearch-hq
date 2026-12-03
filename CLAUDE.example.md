@@ -19,7 +19,7 @@ Copy this file to `CLAUDE.md` and fill in the brackets. `CLAUDE.md` is in `.giti
 
 ## Chats
 - **RUN:** reads everything and changes nothing except files in runs/ and handoff/ (and profile.md facts, with a version bump). Starts when I say "start the run". Playbook: docs/RUN.md.
-- **RESUME:** builds tailored resumes and answers in resume/builds/<Company>_<ReqID>/.
+- **RESUME:** builds tailored resumes and answers in resume/builds/<Company>_<ReqID>/. After the final checks, it runs `python3 -I tools/joblayers.py export` to save the PDF to [your folder, e.g. ~/Desktop/JOBS/<Company> <Role>/] and names that folder in its last message.
 - **MAKE CHANGES:** applies the changes RUN queues in handoff/changes_queue.md, only after I say "apply changes".
 
 ## Safety

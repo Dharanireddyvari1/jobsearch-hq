@@ -42,7 +42,7 @@ cp CLAUDE.example.md CLAUDE.md && cp profile.example.md profile.md && cp config/
 Then:
 
 1. Fill in `CLAUDE.md` (who you are, your rules) and `profile.md` (targets, scoring rubric, skill reality, pinned wording). Be honest in "Skill reality": the chats never claim a skill that isn't listed there.
-2. Edit `config/rules.json`: set `needs_sponsorship`, your banned strings and wording rules, and your LinkedIn searches (keywords and location geoId).
+2. Edit `config/rules.json`: set `needs_sponsorship`, your banned strings and wording rules, your LinkedIn searches (keywords and location geoId), and `resume_export` (the folder and file names for finished resumes).
 3. Test the board scan on a small slice:
 
 ```bash
@@ -56,7 +56,7 @@ python3 -I tools/joblayers.py scan -H 48 -L 200
 You can run everything in one chat, but it works best as three, each opened in this folder:
 
 - **RUN:** the daily search. Reads everything, changes only `runs/`, `handoff/` and facts in `profile.md`.
-- **RESUME:** builds a tailored resume, cover letter and form answers for one posting in `resume/builds/<Company>_<ReqID>/`, using only facts from `profile.md`.
+- **RESUME:** builds a tailored resume, cover letter and form answers for one posting in `resume/builds/<Company>_<ReqID>/`, using only facts from `profile.md`. When the PDF passes its checks, the chat saves a copy to a folder named for the job (by default `~/Desktop/JOBS/<Company> <Role>/`), so you don't have to save it from the chat yourself.
 - **MAKE CHANGES:** applies the changes RUN queues in `handoff/changes_queue.md` (profile, LinkedIn text, portfolio), only after you say "apply changes".
 
 `python3 -I tools/recent_chats.py -H 24` lets each chat see what the others did.
@@ -71,6 +71,7 @@ You can run everything in one chat, but it works best as three, each opened in t
 | `tools/joblayers.py h1b` | H-1B LCA filings for an employer (h1bdata.info) |
 | `tools/joblayers.py lint` | Checks your materials against your rules before you send them |
 | `tools/joblayers.py clean` | Removes invisible characters from .md, .txt, .html and .docx |
+| `tools/joblayers.py export` | Saves a finished resume and cover letter into a folder named for the job |
 | `tools/sweeps/li_sweep.py` | LinkedIn public search sweep with full posting reads |
 | `tools/sweeps/bi_sweep.py` | Built In sweep |
 | `tools/recent_chats.py` | Recent activity from your other job chats |

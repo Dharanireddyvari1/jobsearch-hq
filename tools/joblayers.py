@@ -11,13 +11,15 @@
   lint   Rule checks (dashes, banned strings, your own wording rules, hidden characters,
          AI-writing tells) on any file, .docx or live page.                              (MAKE CHANGES)
   clean  Remove invisible characters and odd spaces from .md, .txt, .html and .docx files.
+  export Save a finished resume (and cover letter) into a folder named for the job, at a place you
+         set in config/rules.json, so you never need the chat app's save dialog.        (RESUME)
 
 Personal rules live in config/rules.json (copy config/rules.example.json). Nothing personal is in this file.
 Board registry: tools/boards/ ("Employer registry by the career-ops contributors, CC BY 4.0,
 https://github.com/career-ops-hq/career-ops"; see tools/boards/ATTRIBUTION.md).
 Usage: python3 -I tools/joblayers.py <command> -h
 """
-import argparse, ast, html, json, math, os, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, zipfile
+import argparse, ast, filecmp, html, json, math, os, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -1231,6 +1233,74 @@ def cmd_clean(a):
     sys.exit(1 if total and not a.write else 0)
 
 
+EXPORT_DEFAULTS = {"folder": "~/Desktop/JOBS/{company} {role}", "resume_name": "Resume.pdf",
+                   "letter_name": "Cover_Letter.pdf"}
+
+
+def _safe_part(v, limit=80):
+    """A company, role or req value (trimmed to limit) or a file name made safe for the file system."""
+    v = re.sub(r"[\x00-\x1f/\\:*?\"<>|]+", " ", v or "")
+    v = re.sub(r"\s+", " ", v).strip(" .")
+    return v[:limit] if limit else v
+
+
+def _fill(pattern, fields):
+    try:
+        out = pattern.format(**fields)
+    except KeyError as e:
+        raise SystemExit("export: unknown placeholder {%s}; use {company}, {role} or {req}" % e.args[0])
+    if "{req}" in pattern and not fields["req"]:
+        raise SystemExit("export: the pattern uses {req}; pass it with -q")
+    return out
+
+
+def cmd_export(a):
+    """Copy the finished PDFs out of a build folder into <folder>/<name>, check the copies byte for byte,
+    and never overwrite a different file unless -R is given (the old one is kept as "(previous)")."""
+    cfg = dict(EXPORT_DEFAULTS)
+    cfg.update({k: v for k, v in (RULES.get("resume_export") or {}).items() if not k.startswith("_") and v})
+    fields = {"company": _safe_part(a.company), "role": _safe_part(a.role), "req": _safe_part(a.req)}
+    if not fields["company"] or not fields["role"]:
+        raise SystemExit("export: pass the employer with -c and the job title with -r")
+    folder = os.path.expanduser(_fill(a.to or cfg["folder"], fields))
+    if os.path.isdir(a.source):
+        pairs = [(os.path.join(a.source, "resume.pdf"), cfg["resume_name"]),
+                 (os.path.join(a.source, "cover_letter.pdf"), cfg["letter_name"])]
+        if not os.path.isfile(pairs[0][0]):
+            raise SystemExit("export: no resume.pdf in %s; export the PDF first" % a.source)
+        pairs = [p for p in pairs if os.path.isfile(p[0])]
+    elif os.path.isfile(a.source):
+        stem = os.path.splitext(cfg["resume_name"])[0]
+        pairs = [(a.source, stem + os.path.splitext(a.source)[1])]
+    else:
+        raise SystemExit("export: %s not found" % a.source)
+    os.makedirs(folder, exist_ok=True)
+    bad = 0
+    for src, name_pattern in pairs:
+        name = _safe_part(_fill(name_pattern, fields), limit=0)
+        dst = os.path.join(folder, name)
+        if os.path.exists(dst):
+            if filecmp.cmp(src, dst, shallow=False):
+                print("already saved: %s" % dst)
+                continue
+            if not a.replace:
+                print("NOT SAVED: a different %s is already in %s. If this is a rebuild for the same posting, "
+                      "add -R (the old file is kept as \"(previous)\")." % (name, folder))
+                bad += 1
+                continue
+            stem, ext = os.path.splitext(dst)
+            os.replace(dst, "%s (previous)%s" % (stem, ext))
+        tmp = dst + ".part"
+        shutil.copyfile(src, tmp)
+        os.replace(tmp, dst)
+        if filecmp.cmp(src, dst, shallow=False):
+            print("saved: %s" % dst)
+        else:
+            print("FAILED: %s does not match %s" % (dst, src))
+            bad += 1
+    sys.exit(1 if bad else 0)
+
+
 def cmd_h1b(a):
     cache = _load(H1B_CACHE, {})
     for nm in a.names:
@@ -1281,6 +1351,14 @@ def main():
     s.add_argument("targets", nargs="+")
     s.add_argument("-w", "--write", action="store_true", help="change the files (default: report only)")
     s.set_defaults(fn=cmd_clean)
+    s = sub.add_parser("export", help="save a finished resume and cover letter into a folder named for the job")
+    s.add_argument("source", help="a build folder (copies resume.pdf and cover_letter.pdf) or one file")
+    s.add_argument("-c", "--company", required=True, help="employer name as you want it in the folder name")
+    s.add_argument("-r", "--role", required=True, help="job title as you want it in the folder name")
+    s.add_argument("-q", "--req", default="", help="requisition or job ID, for patterns that use {req}")
+    s.add_argument("-t", "--to", help="folder pattern for this one export (default: resume_export.folder in config/rules.json)")
+    s.add_argument("-R", "--replace", action="store_true", help="replace a different file already there (the old one is kept as \"(previous)\")")
+    s.set_defaults(fn=cmd_export)
     a = ap.parse_args()
     if not getattr(a, "fn", None):
         ap.print_help()

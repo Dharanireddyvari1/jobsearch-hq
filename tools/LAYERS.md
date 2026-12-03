@@ -22,6 +22,7 @@ Personal rules come from `config/rules.json` (copy `config/rules.example.json`).
 - `python3 -I tools/joblayers.py live <posting url>`: still open? Already applied to or built?
 - `python3 -I tools/joblayers.py jd <url> -o resume/builds/<Company>_<ReqID>/jd_source.md`: the full posting text from the employer's own system (Workday, Greenhouse, Lever, Ashby, SmartRecruiters, any page with JobPosting data, or LinkedIn's public page), with flags. Prefer the employer's URL: a LinkedIn copy can be cut short.
 - `python3 -I tools/joblayers.py h1b "<employer name>"`: LCA count, filing names, analyst titles and latest year (cached 30 days). Still check parent and subsidiary names by hand.
+- `python3 -I tools/joblayers.py export resume/builds/<Company>_<ReqID> -c "<Company>" -r "<Role>"`: run it after the last check passes. It copies `resume.pdf`, and `cover_letter.pdf` if there is one, into the folder set by `resume_export` in config/rules.json (default `~/Desktop/JOBS/<Company> <Role>/`) under your own file names, then compares each copy with the original byte for byte. If a different file with the same name is already there, it is left alone unless you add `-R` (replace), which keeps the old one as "(previous)". `-t` sets another folder for one export; `-q` fills `{req}` if your pattern uses it. The chat still sends the PDF in chat too.
 
 ## MAKE CHANGES (and anything you will send)
 

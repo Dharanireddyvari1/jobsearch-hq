@@ -47,6 +47,13 @@
   "builtin_sites": ["https://builtin.com"],
   "_builtin_sites": "Add a regional Built In site if there is one near you, e.g. https://www.builtincolorado.com",
 
+  "resume_export": {
+    "folder": "~/Desktop/JOBS/{company} {role}",
+    "resume_name": "Resume.pdf",
+    "letter_name": "Cover_Letter.pdf"
+  },
+  "_resume_export": "Where 'joblayers.py export' saves finished PDFs. {company}, {role} and {req} come from the command (-c, -r, -q). Use your own file names, e.g. \"Jane_Doe.pdf\" or \"Jane_Doe_{company}.pdf\".",
+
   "chat_names": {},
   "_chat_names": "Optional labels for Claude desktop local tasks shown by tools/recent_chats.py, e.g. {\"local_fc23baeb\": \"JOBS (local task)\"}"
 }
