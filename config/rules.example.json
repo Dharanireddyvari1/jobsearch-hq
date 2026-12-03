@@ -1,0 +1,52 @@
+{
+  "_readme": "Copy this file to config/rules.json and edit it. config/rules.json is in .gitignore, so your rules stay on your machine. Keys starting with _ are notes and are ignored.",
+
+  "needs_sponsorship": true,
+  "_needs_sponsorship": "true: postings that say they will not sponsor are skipped and every employer is looked up on h1bdata.info. false: no sponsorship checks at all.",
+
+  "ban_years_of_experience_count": true,
+  "_ban_years_of_experience_count": "true: lint fails on phrases like '3 years of experience' in your own materials.",
+
+  "hide_work_authorization_on_public_pages": true,
+  "_hide_work_authorization_on_public_pages": "true: lint -p (public pages such as a portfolio) warns on visa words and fails on OPT or EAD dates.",
+
+  "banned_strings": [
+    "Master of Science",
+    "Salesforce",
+    "10+ years",
+    "responsible for"
+  ],
+  "_banned_strings": "Words and phrases that must never appear in anything you send: tools you do not know, titles you never held, wording you retired. Case-insensitive.",
+
+  "fail_patterns": [
+    {
+      "pattern": "\\bM\\.?S\\.? in Information Systems\\b",
+      "message": "write the degree exactly as on the diploma: 'Master of Information Systems'",
+      "case_sensitive": true
+    },
+    {
+      "pattern": "Acme Coffee[^.]{0,120}\\bManager\\b",
+      "message": "the Acme Coffee title was 'Shift Lead', never Manager"
+    }
+  ],
+  "_fail_patterns": "Regular expressions for your own pinned wording. A match is a FAIL in lint, with your message.",
+
+  "_title_include": "Optional regex that replaces the default target titles (entry-level analyst family). Example: \"\\\\b(data|business|operations) analyst\\\\b\"",
+  "_title_exclude": "Optional regex that replaces the default skip list (senior, manager, intern, engineer, clearance, ...).",
+  "_company_exclude": "Optional regex that replaces the default employer skip list (banks, healthcare providers, staffing, defense).",
+
+  "linkedin_searches": [
+    ["business analyst", "103644278", "2"],
+    ["data analyst", "103644278", "2"],
+    ["operations analyst", "103644278", "2"],
+    ["business systems analyst", "103644278", "2"],
+    ["reporting analyst", "103644278", "2"]
+  ],
+  "_linkedin_searches": "[keywords, LinkedIn geoId, experience filter]. 103644278 is the United States. For your state or metro, search LinkedIn jobs by location and copy geoId from the address bar. Experience: 1 internship, 2 entry level, 3 associate; '2%2C3' means both.",
+
+  "builtin_sites": ["https://builtin.com"],
+  "_builtin_sites": "Add a regional Built In site if there is one near you, e.g. https://www.builtincolorado.com",
+
+  "chat_names": {},
+  "_chat_names": "Optional labels for Claude desktop local tasks shown by tools/recent_chats.py, e.g. {\"local_fc23baeb\": \"JOBS (local task)\"}"
+}

@@ -1,0 +1,20 @@
+# Your personal data never goes into git.
+CLAUDE.md
+AGENTS.md
+profile.md
+config/rules.json
+runs/*
+!runs/.gitkeep
+resume/*
+!resume/.gitkeep
+handoff/*
+!handoff/.gitkeep
+data/*
+!data/.gitkeep
+tools/data/
+
+# Python and macOS
+__pycache__/
+*.pyc
+*.bak
+.DS_Store

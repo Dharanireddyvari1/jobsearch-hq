@@ -1,0 +1,43 @@
+# tools/joblayers.py
+
+One file, Python standard library only, nothing to install. Run every command from the repo root with `python3 -I tools/joblayers.py ...`. Its flags are regex hints: a person (or the chat) still reads the posting and decides.
+
+Personal rules come from `config/rules.json` (copy `config/rules.example.json`). Without it, the defaults target entry-level US analyst roles and assume you need visa sponsorship.
+
+## RUN
+
+1. **Employer board sweep** (start it in the background at the beginning of the run):
+   `python3 -I tools/joblayers.py scan -H 24` on weekdays, `-H 48` on weekends.
+   - About 8 to 10 minutes. Reads about 17,000 company boards on Greenhouse, Lever, Ashby, Workday and SmartRecruiters, keeps US postings with target titles posted in the window, and drops senior titles, internships, future-year cohorts and the employers in the skip list.
+   - For each new hit it reads the full posting, flags years, "no sponsorship" text, citizenship or clearance, campus or start-date text and pay, and looks up h1bdata.info (unless `needs_sponsorship` is false).
+   - An employer with 0 H-1B filings and a clean posting is listed under "OPT runway candidates", not skipped. Check E-Verify before treating it as one (docs/RUN.md).
+   - Writes `runs/board_scans/<date>_<time>.md` and remembers what it showed (`tools/data/board_seen.tsv`), so each run lists only new postings. Empty or failing boards are rechecked weekly (`-F` reads them now).
+   - **Check the "Boards read" line.** Workday sometimes rate-limits (HTTP 429). Reread only those boards, slowly: `python3 -I tools/joblayers.py scan -H 30 -A workday -R -W 3`. After a 429, wait an hour or more.
+   - Test on a few boards first: `-L 200` reads at most 200 boards; `-O <regex>` tests one company.
+2. **Before listing priorities:** `python3 -I tools/joblayers.py live -f runs/<this run>.md` prints OPEN, CLOSED or UNKNOWN for every link and a `DUPLICATE?` line when a req ID, LinkedIn ID or employer already appears in profile.md, resume/outcomes.csv or resume/builds/.
+3. **Carried-forward check:** `live -f runs/<previous run>.md`; `live -a` checks every link in profile.md ACTIVE.
+
+## RESUME
+
+- `python3 -I tools/joblayers.py live <posting url>`: still open? Already applied to or built?
+- `python3 -I tools/joblayers.py jd <url> -o resume/builds/<Company>_<ReqID>/jd_source.md`: the full posting text from the employer's own system (Workday, Greenhouse, Lever, Ashby, SmartRecruiters, any page with JobPosting data, or LinkedIn's public page), with flags. Prefer the employer's URL: a LinkedIn copy can be cut short.
+- `python3 -I tools/joblayers.py h1b "<employer name>"`: LCA count, filing names, analyst titles and latest year (cached 30 days). Still check parent and subsidiary names by hand.
+
+## MAKE CHANGES (and anything you will send)
+
+- `python3 -I tools/joblayers.py lint <file>` (add `-p` for public pages), or `lint <live url>`.
+- FAIL: em dashes, double hyphens, your `banned_strings`, your `fail_patterns`, a years-of-experience count (if enabled), OPT or EAD dates on a public page, invisible characters and look-alike letters.
+- WARN: en dashes, odd spaces, visa words on a public page, AI-writing tells.
+- Exit code 1 on any FAIL.
+- `clean <file> [-w]` reports, or with `-w` removes, invisible characters and odd spaces in .md, .txt, .html and .docx files (a .bak copy is kept).
+
+## Known limits
+
+- h1bdata.info refuses Python's own TLS connection, so lookups use the system `curl`. Name matches are loose: read the filing names.
+- A location with no country (for example "Remote") is kept and marked "location unclear".
+- Sign-in boards (Handshake and similar) report UNKNOWN in `live` and `jd`: read them in the browser.
+- Greenhouse boards that answer 404 are skipped for a week; a few hundred registry boards are dead.
+
+## Files
+
+- `tools/joblayers.py`: the tool. `tools/boards/`: registry snapshot (CC BY 4.0, see `tools/boards/ATTRIBUTION.md`). `tools/data/`: seen list, board state and H-1B cache (safe to delete; rebuilt on the next run). `runs/board_scans/`: one report per scan.
