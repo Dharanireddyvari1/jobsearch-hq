@@ -39,7 +39,13 @@ cd jobsearch-hq
 ./setup.sh
 ```
 
-`setup.sh` checks Python, curl and git, copies the three templates to your own private files (it never overwrites them) and creates `resume/builds/`, `resume/outcomes.csv` and `handoff/changes_queue.md`. Safe to run again.
+On Windows (PowerShell), run this instead:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+The setup script checks Python, curl and git, copies the three templates to your own private files (it never overwrites them) and creates `resume/builds/`, `resume/outcomes.csv` and `handoff/changes_queue.md`. Safe to run again.
 
 Then:
 
