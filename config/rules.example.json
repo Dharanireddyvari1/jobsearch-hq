@@ -31,8 +31,8 @@
   ],
   "_fail_patterns": "Regular expressions for your own pinned wording. A match is a FAIL in lint, with your message.",
 
-  "title_include": "\\b(web )?scrap(er|ers|ing)\\b|\\bcrawl(er|ers|ing)\\b|\\bdata (acquisition|collection|extraction|ingestion|sourcing)\\b|\\bpython\\b|\\b(backend|back[- ]end) (engineer|developer)\\b|\\b(ai|a\\.i\\.|ml|ai/ml|ml/ai|machine learning|llm|genai|gen ai|generative ai|applied ai|nlp)\\b[^,;|]{0,25}\\b(engineer|developer)\\b",
-  "_title_include": "Regex for target titles. This one covers three tracks: web scraping / data acquisition engineer, Python developer, AI / ML engineer. Remove it to fall back to the built-in default (entry-level analyst roles).",
+  "title_include": "\\b(web )?scrap(er|ers|ing)\\b|\\bcrawl(er|ers|ing)\\b|\\bdata (acquisition|collection|extraction|ingestion|sourcing)\\b|\\bpython\\b|\\b(backend|back[- ]end) (engineer|developer)\\b|\\b(ai|a\\.i\\.|ml|ai/ml|ml/ai|machine learning|llm|genai|gen ai|generative ai|applied ai|nlp)\\b[^,;|]{0,25}\\b(engineer|developer)\\b|\\bdata scien(ce|tist|tists)\\b|\\bstatistician\\b|\\bstatistical (analyst|modeler|programmer)\\b|\\b(applied|research|machine learning|ml) scientist\\b|\\bdecision scien(ce|tist)\\b",
+  "_title_include": "Regex for target titles. This one covers four tracks: web scraping / data acquisition engineer, Python developer, AI / ML engineer, data scientist / statistician. Remove it to fall back to the built-in default (entry-level analyst roles).",
   "title_exclude": "\\b(senior|sr|lead|principal|staff|manager|mgr|director|head|vp|vice president|chief|architect|intern|interns|internship|co-?op|summer|fellow|fellowship|clearance|cleared|part[- ]time|temporary|seasonal|iii|iv|v)\\b|\\bsr\\.|\\bts/sci\\b|\\b(level|grade)\\s*[3-5]\\b",
   "_title_exclude": "Regex for titles to skip. Remove 'senior|sr|lead' if you are senior enough for those; 'iii|iv|v' and 'level 3-5' skip upper levels.",
   "_company_exclude": "Optional regex that replaces the default employer skip list (banks, healthcare providers, staffing, defense).",
@@ -42,7 +42,9 @@
     ["data acquisition engineer", "103644278", "2%2C3"],
     ["python developer", "103644278", "2%2C3"],
     ["ai engineer", "103644278", "2%2C3"],
-    ["machine learning engineer", "103644278", "2%2C3"]
+    ["machine learning engineer", "103644278", "2%2C3"],
+    ["data scientist", "103644278", "2%2C3"],
+    ["statistician", "103644278", "2%2C3"]
   ],
   "_linkedin_searches": "[keywords, LinkedIn geoId, experience filter]. 103644278 is the United States. For your state or metro, search LinkedIn jobs by location and copy geoId from the address bar. Experience: 1 internship, 2 entry level, 3 associate; '2%2C3' means both.",
 
@@ -64,7 +66,12 @@
       "ai": {
         "file": "resume/master_ai.docx",
         "label": "AI engineer",
-        "signals": ["ai engineer", "machine learning", "llm", "rag", "langchain", "embeddings", "vector database", "pytorch", "fine-tuning", "prompt"]
+        "signals": ["ai engineer", "llm", "rag", "langchain", "agents", "embeddings", "vector database", "fine-tuning", "prompt", "evals"]
+      },
+      "datasci": {
+        "file": "resume/master_datasci.docx",
+        "label": "Data scientist / statistician",
+        "signals": ["data scientist", "statistician", "statistical", "experimental design", "a/b testing", "regression", "forecasting", "causal", "r", "hypothesis testing"]
       }
     },
     "github": {

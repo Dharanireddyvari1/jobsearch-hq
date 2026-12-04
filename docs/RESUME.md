@@ -3,7 +3,7 @@
 What the RESUME chat does when you paste a job link (or say "build for <link>"). It builds one tailored resume, cover letter and form answers for one posting, using only facts from `profile.md`. It never applies for you.
 
 ## 1. Load state
-- Read `CLAUDE.md`, `profile.md` (Skill reality and Pinned wording above all) and `config/rules.json` "platforms" > "resumes": one master resume per target track (for example web scraping / data acquisition, Python developer, AI engineer).
+- Read `CLAUDE.md`, `profile.md` (Skill reality and Pinned wording above all) and `config/rules.json` "platforms" > "resumes": one master resume per target track (for example web scraping / data acquisition, Python developer, AI engineer, data scientist).
 - `python3 -I tools/recent_chats.py -H 24` to see what RUN and MAKE CHANGES did.
 
 ## 2. Is it worth building?
