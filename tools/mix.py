@@ -132,6 +132,10 @@ def cmd_add(a):
         row = rows[role["key"]]
         print("keep  %-12s %3d%% %s | %s" % (it["src"], row["fit"], c["company"], c["title"]))
         keep.append(daily.slim(row))
+    day = datetime.now().strftime("%Y-%m-%d")
+    old = os.path.join(daily.HQ, "runs", day, role["key"] + ".json")
+    if not os.path.exists(daily.pool_path(role["key"], day)) and os.path.exists(old):
+        daily.save_pool(role["key"], jl._load(old, []), day)  # seed from the morning list before adding, or it is lost
     daily.save_pool(role["key"], keep)
     print("added %d, skipped %d (%s)" % (len(keep), sum(skipped.values()),
                                        ", ".join("%s %d" % kv for kv in skipped.items()) or "none"))
