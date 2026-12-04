@@ -56,6 +56,7 @@ def _load_rules():
 
 RULES = _load_rules()
 NEEDS_SPONSOR = bool(RULES.get("needs_sponsorship", True))
+MAX_YEARS = int(RULES.get("max_years_required", 3))  # skip postings that require this many years or more
 
 
 # ----------------------------------------------------------------------------- HTTP
@@ -323,7 +324,7 @@ def verdict(a, lca=None):
         return "skip", "says no sponsorship"
     if a.get("citizen"):
         return "skip?", "citizenship, clearance or export-control text"
-    if a.get("years_min") is not None and a["years_min"] >= 3:
+    if a.get("years_min") is not None and a["years_min"] >= MAX_YEARS:
         return "skip", "%d+ years" % a["years_min"]
     if NEEDS_SPONSOR and lca is not None and lca == 0:
         # Optional OPT runway tier (docs/RUN.md): no H-1B history is not an automatic skip when the posting is clean
