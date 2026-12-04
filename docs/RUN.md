@@ -17,6 +17,9 @@ What the RUN chat does when you say "start the run". RUN reads everything and ch
 ## 4. Sweeps
 - LinkedIn: `python3 -I tools/sweeps/li_sweep.py <seconds since last run> <scratch folder>`, then read `li_res.json`. It reads every new posting in full and flags years, sponsorship, citizenship and start-date text.
 - Built In: `python3 -I tools/sweeps/bi_sweep.py 1 <scratch>/bi.md`.
+- YC (Work at a Startup) and Wellfound: `python3 -I tools/sweeps/startup_sweep.py <scratch>/startup.md`. Public pages, no sign-in; keeps your titles, last 30 days, US only. YC's "US citizen/visa only" means "already authorized, no sponsorship": OPT holders can apply; note it.
+- ZipRecruiter: with the ZipRecruiter connector, call `search_jobs` once per track keyword (remote, plus Denver / Fort Collins within 75 miles; junior and mid; last 14 days). Unconnected it returns 5 rows per call, so run several focused searches. Follow the redirect to the employer's page before scoring.
+- Indeed, Hiring Cafe and Google Jobs block automated reads. Use them only in a browser you control (Claude in Chrome on your computer): search each track keyword, last 7 days, newest first, and copy the links into the candidate list. If no browser is available, list them under Sources checked as "browser needed".
 - Sign-in boards (Handshake, Career Hound, and so on): in the browser, newest first. You sign in once; the chat never types passwords.
 - Any state or company boards you listed in `profile.md` SOURCES.
 

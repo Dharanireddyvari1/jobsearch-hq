@@ -85,6 +85,7 @@ You can run everything in one chat, but it works best as three, each opened in t
 | `tools/joblayers.py clean` | Removes invisible characters from .md, .txt, .html and .docx |
 | `tools/sweeps/li_sweep.py` | LinkedIn public search sweep with full posting reads |
 | `tools/sweeps/bi_sweep.py` | Built In sweep |
+| `tools/sweeps/startup_sweep.py` | YC (Work at a Startup) and Wellfound sweep |
 | `tools/recent_chats.py` | Recent activity from your other job chats |
 | `tools/resume_docx.js` | Builds a clean, ATS-friendly resume .docx from a JSON file (`node tools/resume_docx.js in.json out.docx`) |
 
