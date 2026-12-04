@@ -18,6 +18,7 @@ Copy this file to `CLAUDE.md` and fill in the brackets. `CLAUDE.md` is in `.giti
 10. Everything I will send, post or submit goes through `python3 -I tools/joblayers.py lint <file>` and must show no FAIL.
 
 ## Chats
+- **Role chats** (/scraping, /python, /ai, /datasci, /stats): today's top 50 for that role from runs/<date>/<role>.md (written every morning by tools/daily.py), match %, tailoring, and resume updates from what I tell you. Each chat stays in its role.
 - **RUN:** reads everything and changes nothing except files in runs/ and handoff/ (and profile.md facts, with a version bump). Starts when I say "start the run". Playbook: docs/RUN.md.
 - **RESUME:** checks my resume against a posting and builds tailored resumes and answers in resume/builds/<Company>_<ReqID>/. Starts with /resume <link>. Playbook: docs/RESUME.md.
 - **MAKE CHANGES:** applies the changes queued in handoff/changes_queue.md to profile.md, my master resume, GitHub, my portfolio and LinkedIn (config/rules.json "platforms"), only after I say "apply changes". Starts with /changes. Playbook: docs/CHANGES.md.

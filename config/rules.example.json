@@ -1,6 +1,78 @@
 {
   "_readme": "Copy this file to config/rules.json and edit it. config/rules.json is in .gitignore, so your rules stay on your machine. Keys starting with _ are notes and are ignored.",
 
+  "roles": [
+    {
+      "key": "scraping",
+      "label": "Web Scraping / Data Acquisition Engineer",
+      "resume": "resume/master_scraping.docx",
+      "title_include": "scrap|crawl|data acquisition|web data|data collection|data extraction|data ingestion|data engineer|data platform engineer|etl developer|etl engineer|integration engineer",
+      "searches": [
+        "web scraping engineer",
+        "data acquisition engineer",
+        "web crawler engineer",
+        "data engineer python",
+        "data ingestion engineer"
+      ]
+    },
+    {
+      "key": "python",
+      "label": "Python Developer",
+      "resume": "resume/master_python.docx",
+      "title_include": "python|back[- ]?end|software engineer|software developer|api engineer|platform engineer",
+      "title_exclude": "front[- ]?end|ios|android|mobile|embedded|firmware|salesforce|\\bsap\\b|\\.net|c\\+\\+|c#|golang|\\bgo\\b|ruby|php|react|angular|qa\\b|test|sdet|devops|\\bsre\\b|site reliability|network|security|hardware|game",
+      "searches": [
+        "python developer",
+        "python software engineer",
+        "backend engineer python",
+        "django developer",
+        "fastapi developer"
+      ]
+    },
+    {
+      "key": "ai",
+      "label": "AI Engineer",
+      "resume": "resume/master_ai.docx",
+      "title_include": "\\bai\\b|a\\.i\\.|artificial intelligence|machine learning|\\bml\\b|\\bllm|genai|gen ai|generative|\\bnlp\\b|deep learning|computer vision|mlops|applied scientist|agent",
+      "title_exclude": "sales|account|marketing|recruit|trainer|annotat|tutor|writer|product manager",
+      "searches": [
+        "ai engineer",
+        "machine learning engineer",
+        "llm engineer",
+        "generative ai engineer",
+        "applied ai engineer"
+      ]
+    },
+    {
+      "key": "datasci",
+      "label": "Data Scientist",
+      "resume": "resume/master_datasci.docx",
+      "title_include": "data scien|decision scien|product scien|research scien|ml scien|machine learning scien|applied scien|analytics scien|quantitative (analyst|researcher)|data analyst",
+      "searches": [
+        "data scientist",
+        "decision scientist",
+        "product data scientist",
+        "junior data scientist",
+        "data scientist python"
+      ]
+    },
+    {
+      "key": "stats",
+      "label": "Statistician",
+      "resume": "resume/master_datasci.docx",
+      "resume_track": "datasci",
+      "title_include": "statistic|biostatist|econometric|quantitative (analyst|researcher|methodolog)|research analyst|survey (scientist|methodologist|analyst)|psychometric|data scientist.*statist",
+      "searches": [
+        "statistician",
+        "biostatistician",
+        "statistical analyst",
+        "statistical programmer",
+        "quantitative analyst"
+      ]
+    }
+  ],
+  "_roles": "Your role chats (/scraping, /python, /ai, /datasci, /stats) and the morning fetch (tools/daily.py) use these. key = chat and file name; title_include picks titles for this role (the global title_exclude still applies); searches = LinkedIn and Built In keywords; resume = the master the Resume % is measured against.",
+
   "needs_sponsorship": true,
   "max_years_required": 5,
   "_note_max_years": "Postings that require this many years or more are skipped (you have 3+, so 5 keeps 0 to 4 year roles).",

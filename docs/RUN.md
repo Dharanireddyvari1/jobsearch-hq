@@ -15,6 +15,7 @@ What the RUN chat does when you say "start the run". RUN reads everything and ch
 - Ignore whatever categories `CLAUDE.md` says to ignore (bank, card, medical, promotions).
 
 ## 4. Sweeps
+- Fastest: `python3 -I tools/daily.py` does steps 2 and 4 for every role (boards, LinkedIn, Built In, YC, Wellfound) and writes runs/<date>/<role>.md, top 50 each, scored. Then add the connector and browser sources below.
 - LinkedIn: `python3 -I tools/sweeps/li_sweep.py <seconds since last run> <scratch folder>`, then read `li_res.json`. It reads every new posting in full and flags years, sponsorship, citizenship and start-date text.
 - Built In: `python3 -I tools/sweeps/bi_sweep.py 1 <scratch>/bi.md`.
 - YC (Work at a Startup) and Wellfound: `python3 -I tools/sweeps/startup_sweep.py <scratch>/startup.md`. Public pages, no sign-in; keeps your titles, last 30 days, US only. YC's "US citizen/visa only" means "already authorized, no sponsorship": OPT holders can apply; note it.

@@ -60,6 +60,28 @@ python3 -I tools/joblayers.py scan -H 48 -L 200
 
 5. Open Claude Code in this folder and use the slash commands below.
 
+## Your job search project: one chat per role
+
+Open this folder in the **Code** tab of the Claude desktop app (or `claude` in a terminal here). The folder is the project. Start one session per role, rename it to the role, and type its command first:
+
+| Chat (rename the session to) | Start with | Resume it uses |
+|---|---|---|
+| Web Scraping / Data Acquisition | `/scraping` | resume/master_scraping.docx |
+| Python Developer | `/python` | resume/master_python.docx |
+| AI Engineer | `/ai` | resume/master_ai.docx |
+| Data Scientist | `/datasci` | resume/master_datasci.docx |
+| Statistician | `/stats` | resume/master_datasci.docx |
+
+Each role chat shows today's top 50 for that role, each with a **Match %** (how much of the posting you have, from profile.md Skill reality) and a **Resume %** (how much the master resume already says). Say "tailor #7" to build a tailored resume for job 7, or tell it a new fact ("I also used Airflow at Dentsu") and it updates profile.md and your resumes. Say "refresh" to fetch again.
+
+**Every morning, automatically:** `tools/daily.py` reads every source (about 16,600 employer career boards, LinkedIn, Built In, YC, Wellfound), reads each posting in full, gates it and writes `runs/<date>/<role>.md`. Schedule it once on Windows:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\schedule_windows.ps1
+```
+
+It runs at 6:00 AM (`-At 5:30` for another time, `-Remove` to stop) and finishes in 30 to 90 minutes. ZipRecruiter (connector), Indeed, Hiring Cafe and Google Jobs (browser) are added by the role chat when you open it. Roles, title rules and search keywords: config/rules.json "roles".
+
 ## The three chats
 
 You can run everything in one chat, but it works best as three, each opened in this folder:
@@ -85,6 +107,8 @@ You can run everything in one chat, but it works best as three, each opened in t
 | `tools/joblayers.py clean` | Removes invisible characters from .md, .txt, .html and .docx |
 | `tools/sweeps/li_sweep.py` | LinkedIn public search sweep with full posting reads |
 | `tools/sweeps/bi_sweep.py` | Built In sweep |
+| `tools/daily.py` | Morning fetch: top 50 per role from every source, gated and scored (`--roles ai`, `--quick`) |
+| `tools/schedule_windows.ps1` | Schedules tools/daily.py every morning in Windows Task Scheduler |
 | `tools/sweeps/startup_sweep.py` | YC (Work at a Startup) and Wellfound sweep |
 | `tools/recent_chats.py` | Recent activity from your other job chats |
 | `tools/resume_docx.js` | Builds a clean, ATS-friendly resume .docx from a JSON file (`node tools/resume_docx.js in.json out.docx`) |

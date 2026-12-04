@@ -45,7 +45,7 @@ def log(*a):
 def _load_rules():
     """config/rules.json: your personal rules (see config/rules.example.json). Missing file = defaults."""
     try:
-        with open(CONFIG) as f:
+        with open(CONFIG, encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError:
         return {}
@@ -342,7 +342,7 @@ H1B_CACHE = os.path.join(DATA, "h1b_cache.json")
 
 def _load(path, default):
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return default
@@ -351,7 +351,7 @@ def _load(path, default):
 def _save(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, indent=0, sort_keys=True)
     os.replace(tmp, path)
 
@@ -411,7 +411,7 @@ def load_registry(ats_list):
         for fn in sorted(os.listdir(d)):
             if not fn.endswith(".ndjson"):
                 continue
-            with open(os.path.join(d, fn)) as f:
+            with open(os.path.join(d, fn), encoding="utf-8") as f:
                 for line in f:
                     line = line.strip()
                     if not line:
@@ -567,18 +567,19 @@ STATE = os.path.join(DATA, "board_state.json")
 WORKERS = {"greenhouse": 16, "lever": 12, "ashby": 6, "workday": 4, "smartrecruiters": 8}  # Workday kept at 4: Cloudflare rate-limits (HTTP 429) above that
 
 
-def cmd_scan(a):
+def read_boards(a):
+    """Read every registered board; returns (found, stats, skipped). a needs ats, hours; optional only, retry, full, limit, workers."""
     os.makedirs(DATA, exist_ok=True)
     os.makedirs(SCANS, exist_ok=True)
     ats_list = [s.strip() for s in a.ats.split(",") if s.strip()]
     reg = load_registry(ats_list)
-    if a.only:
+    if getattr(a, "only", None):
         rx = re.compile(a.only, re.I)
         reg = [r for r in reg if rx.search(r.get("name", "")) or rx.search(r["board"])]
     state = _load(STATE, {})
     seen = set()
     if os.path.exists(SEEN):
-        with open(SEEN) as f:
+        with open(SEEN, encoding="utf-8") as f:
             seen = {l.split("\t", 1)[0] for l in f if l.strip()}
     todo, skipped = [], 0
     for r in reg:
@@ -589,13 +590,13 @@ def cmd_scan(a):
             if st and st.get("s") in (429, 0) and last and (NOW - last).total_seconds() < 86400:
                 todo.append(r)
             continue
-        if st and not a.full:
+        if st and not getattr(a, "full", False):
             recent = parse_iso(st.get("t")) and (NOW - parse_iso(st["t"])).days < 7
             if recent and (st.get("f", 0) >= 3 or st.get("z", 0) >= 2):
                 skipped += 1
                 continue
         todo.append(r)
-    if a.limit:
+    if getattr(a, "limit", None):
         todo = todo[: a.limit]
     log("scan: %d boards to read (%d skipped as empty or failing this week), window %dh" % (len(todo), skipped, a.hours))
     stats = {k: {"boards": 0, "ok": 0, "fail": 0, "jobs": 0, "recent": 0} for k in ats_list}
@@ -638,6 +639,15 @@ def cmd_scan(a):
     _save(STATE, state)
     log("boards read in %.0fs; %d postings inside the window" % (time.time() - t0, len(found)))
 
+    return found, stats, skipped
+
+
+def cmd_scan(a):
+    found, stats, skipped = read_boards(a)
+    seen = set()
+    if os.path.exists(SEEN):
+        with open(SEEN, encoding="utf-8") as f:
+            seen = {l.split("\t", 1)[0] for l in f if l.strip()}
     # title, company and location filters
     cands, drop = [], {"title": 0, "company": 0, "location": 0, "seen": 0}
     for p in found:
@@ -694,7 +704,7 @@ def cmd_scan(a):
         p["v"], p["why"] = verdict(p["a"], h.get("n") if h else None)
 
     # remember everything we showed
-    with open(SEEN, "a") as f:
+    with open(SEEN, "a", encoding="utf-8") as f:
         for p in cands:
             f.write("%s\t%s\t%s\t%s\n" % (p["key"], NOW.date().isoformat(), p["company"].replace("\t", " "), p["title"].replace("\t", " ")))
 
@@ -747,7 +757,7 @@ def cmd_scan(a):
             if p["text_len"] < 400:
                 lines.append("  - full posting text not read (%d characters); open the link" % p["text_len"])
         lines.append("")
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print(path)
     print("\n".join(l for l in lines if l.startswith("- **"))[:6000])
@@ -929,7 +939,7 @@ def cmd_jd(a):
     if a.out:
         if os.path.exists(a.out) and not a.force:
             sys.exit("%s exists; pass -F to replace it" % a.out)
-        with open(a.out, "w") as f:
+        with open(a.out, "w", encoding="utf-8") as f:
             f.write(out)
         print("wrote %s (%d characters of posting)" % (a.out, len(r["text"])))
         print("\n".join(head[2:] + flags[3:]))
@@ -941,7 +951,7 @@ def cmd_jd(a):
 
 def active_section():
     try:
-        t = open(PROFILE).read()
+        t = open(PROFILE, encoding="utf-8").read()
     except Exception:
         return []
     s = t.find("### ACTIVE")
@@ -956,7 +966,7 @@ def dup_hits(r):
     files = []
     for path in (PROFILE, OUTCOMES):
         try:
-            files.append((os.path.basename(path), open(path).read().splitlines()))
+            files.append((os.path.basename(path), open(path, encoding="utf-8").read().splitlines()))
         except Exception:
             pass
     for name, lines in files:
@@ -989,7 +999,7 @@ def dup_hits(r):
 def cmd_live(a):
     urls = list(a.urls)
     if a.from_file:
-        urls += re.findall(r"https?://[^\s)>\]\"']+", open(a.from_file).read())
+        urls += re.findall(r"https?://[^\s)>\]\"']+", open(a.from_file, encoding="utf-8").read())
     if a.active:
         urls += re.findall(r"https?://[^\s)>\]\"']+", "\n".join(active_section()))
     clean, seen = [], set()
@@ -1371,8 +1381,22 @@ def jd_sections(text):
     return out
 
 
-def cmd_match(a):
-    resume, jd = doc_text(a.resume), doc_text(a.jd)
+_TERMS = None
+# Skill names that are ordinary words in a posting: match them only in these forms.
+SKILL_ALIASES = {"requests": ["python requests", "requests library"], "stan": ["rstan", "pystan", "cmdstan", "stan models"],
+                 "go": ["golang"], "r": ["r programming", "rstudio", "tidyverse"], "excel": ["excel", "microsoft excel"],
+                 "cron": ["cron", "cron jobs", "crontab"], "linux": ["linux"], "evals": ["evals", "llm evaluation", "eval sets"]}
+# Soft or office terms: not counted in Match % or listed as gaps.
+SOFT_TERMS = {"communication", "reporting", "stakeholder management", "requirements gathering", "project management",
+              "process improvement", "agile", "microsoft office", "word", "powerpoint", "asana", "smartsheet", "visio",
+              "lucidchart", "confluence", "jira", "financial analysis", "uat"}
+
+
+def match_terms():
+    """(terms, status): alias lists per term and its profile.md Skill reality level."""
+    global _TERMS
+    if _TERMS:
+        return _TERMS
     real = skill_reality()
     terms = {k: list(v) for k, v in MATCH_TERMS.items()}
     for k, v in (RULES.get("match_terms") or {}).items():
@@ -1383,10 +1407,18 @@ def cmd_match(a):
             hit = next((k for k, v in terms.items() if it.lower() == k.lower() or it.lower() in v), None)
             if not hit:
                 hit = it
-                terms[it] = [it.lower()]
+                terms[it] = list(SKILL_ALIASES.get(it.lower(), [it.lower()]))
             status[hit] = key
     for k in terms:
-        terms[k] = sorted({k.lower(), *[x.lower() for x in terms[k]]}, key=len, reverse=True)
+        own = [] if (len(k) <= 2 or k.lower() in SKILL_ALIASES) and terms[k] else [k.lower()]  # "R", "Go": never the bare letter or word
+        terms[k] = sorted({*own, *[x.lower() for x in terms[k]]}, key=len, reverse=True)
+    _TERMS = (terms, status)
+    return _TERMS
+
+
+def match_rows(resume, jd):
+    """Rows (weight, hits, term, kind, on_resume, level) and resume coverage %."""
+    terms, status = match_terms()
     lines = jd_sections(jd)
     weight = {"req": 3, "duty": 2, "other": 2, "pref": 1}
     rows = []
@@ -1403,6 +1435,39 @@ def cmd_match(a):
     total = sum(r[0] for r in rows) or 1
     got = sum(r[0] for r in rows if r[4])
     score = round(100 * got / total)
+    return rows, score
+
+
+LEVEL_CREDIT = {"strong": 1.0, "working": 0.6, "does not have": 0.0}
+
+
+def fit_score(resume, jd):
+    """How well the posting fits you, 0 to 100: required, duty and preferred terms weighted 3/2/1, credited by
+    profile.md Skill reality (strong 1, working 0.6, does not have 0; an unlisted term counts only if your resume has it).
+    Returns dict(fit, resume, rows, years)."""
+    rows, cov = match_rows(resume, jd)
+    rows = [r for r in rows if r[2].lower() not in SOFT_TERMS]
+    total = sum(r[0] for r in rows) or 1
+    cov = round(100 * sum(r[0] for r in rows if r[4]) / total)
+    got = sum(r[0] * (LEVEL_CREDIT.get(r[5], 1.0 if r[4] else 0.0) if r[5] != "unlisted" else (1.0 if r[4] else 0.0)) for r in rows)
+    prof = 100 * got / total
+    an = analyze(jd)
+    fit = 0.7 * prof + 0.3 * cov
+    y = an["years_min"]
+    if y is not None and y >= 4:
+        fit -= 6 * (y - 3)
+    # few recognised terms means a thin or vague posting: the number is less certain, so pull it toward the middle
+    n = len(rows)
+    if n < 10:
+        fit = 60 + (fit - 60) * max(n, 2) / 10
+    return {"fit": max(0, round(fit)), "resume": cov, "rows": rows, "a": an}
+
+
+def cmd_match(a):
+    resume, jd = doc_text(a.resume), doc_text(a.jd)
+    rows, score = match_rows(resume, jd)
+    real = skill_reality()
+    total = sum(r[0] for r in rows) or 1
     an = analyze(jd)
     out = ["# Resume vs job description", "",
            "- resume: %s" % a.resume, "- posting: %s" % a.jd,
