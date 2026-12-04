@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Built In sweep for one run. Usage: python3 -I tools/sweeps/bi_sweep.py <days 1|3|7> <out.md>
 Sites come from config/rules.json "builtin_sites" (default: builtin.com; regional sites such as builtincolorado.com work too).
-Newest entry-level analyst, data, operations and finance cards; full JD via the posting page; flags; H-1B lookup.
+Newest cards for your searches (builtin_searches, else the linkedin_searches keywords); full JD via the posting page; flags; H-1B lookup.
 Seen IDs: runs/*.md, profile.md, data/builtin_seen.txt and this project's Claude Code transcripts; appends new IDs."""
 import importlib.util, os, re, sys, time, glob
 HQ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root
@@ -22,8 +22,12 @@ for t in glob.glob(os.path.join(os.path.expanduser("~/.claude/projects"), re.sub
 print("seen builtin ids", len(seen), flush=True)
 cards = {}
 for base in jl.RULES.get("builtin_sites") or ["https://builtin.com"]:
-    for path in ["/jobs/entry-level?daysSinceUpdated=%d&search=analyst" % DAYS, "/jobs/data-analytics/entry-level?daysSinceUpdated=%d" % DAYS,
-                 "/jobs/operations/entry-level?daysSinceUpdated=%d" % DAYS, "/jobs/finance/entry-level?daysSinceUpdated=%d" % DAYS]:
+    # Searches: config/rules.json "builtin_searches", else the keywords of "linkedin_searches", else the analyst defaults.
+    kws = jl.RULES.get("builtin_searches") or [x[0] for x in jl.RULES.get("linkedin_searches", [])]
+    paths = (["/jobs?search=%s&daysSinceUpdated=%d" % (jl.urllib.parse.quote_plus(k), DAYS) for k in kws] if kws else
+             ["/jobs/entry-level?daysSinceUpdated=%d&search=analyst" % DAYS, "/jobs/data-analytics/entry-level?daysSinceUpdated=%d" % DAYS,
+              "/jobs/operations/entry-level?daysSinceUpdated=%d" % DAYS, "/jobs/finance/entry-level?daysSinceUpdated=%d" % DAYS])
+    for path in paths:
         for page in range(1, 9):
             s, b = jl.http("%s%s&page=%d" % (base, path, page), accept="text/html")
             if s != 200: break
