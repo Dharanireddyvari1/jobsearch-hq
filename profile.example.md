@@ -15,6 +15,7 @@ Copy this file to `profile.md` and replace every example. `profile.md` is in `.g
 
 # TARGETS
 - Titles: [Business Analyst, Data Analyst, Operations Analyst, Business Systems Analyst, ...]
+- Tracks (optional, one master resume each in config/rules.json "platforms" > "resumes"): [e.g. Web scraping / data acquisition engineer; Python developer; AI engineer]
 - Level: entry level; skip postings asking for 3+ years.
 - Locations: [anywhere in the US; relocation OK] · Home base: [city]
 - Earliest and latest start: [now] to [month year]

@@ -29,7 +29,7 @@ For every queued item, show: the fact, each platform it touches, and the exact b
 
 ## 3. Apply, in this order
 1. **profile.md**: edit the fact, bump the version in the title line.
-2. **Master resume** (`platforms.master_resume`): edit, then `python3 -I tools/joblayers.py lint <file>`.
+2. **Master resumes** (`platforms.resumes`, one per track): apply the change to every track master it belongs in (a new fact usually touches all of them; a track-specific bullet only its own), then `python3 -I tools/joblayers.py lint <file>` on each.
 3. **GitHub** (`platforms.github`):
    - Profile README: the local clone in `profile_readme_path` (the `<username>/<username>` repo). Edit, show `git diff`, and commit and push only after my "yes".
    - Project repos in `repos`: README and description text only, same diff, "yes", push. Repo descriptions and topics: `gh repo edit <owner>/<repo> --description "..."` after my "yes".
@@ -41,6 +41,9 @@ For every queued item, show: the fact, each platform it touches, and the exact b
 - Lint every changed file and live page: no FAIL.
 - Read each platform back (local files, `gh`, the live portfolio URL; LinkedIn and sign-in sites by me or in the browser) and confirm the new text is there.
 - Mark each item `status: done <date>` (or `partial: <platform> pending`) in `handoff/changes_queue.md` and append one line per platform to `handoff/changes_log.md`.
+
+## One public profile, several tracks
+Resumes are per track; LinkedIn, GitHub and the portfolio are one public profile each. Keep those consistent across tracks: one headline that covers all of them (for example "Python engineer: web data acquisition and AI"), with each track shown through projects and experience, not by switching the profile per application.
 
 ## Rules
 - Nothing is pushed, posted or saved without my "yes" in chat for that exact item.

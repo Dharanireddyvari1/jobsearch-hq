@@ -31,16 +31,18 @@
   ],
   "_fail_patterns": "Regular expressions for your own pinned wording. A match is a FAIL in lint, with your message.",
 
-  "_title_include": "Optional regex that replaces the default target titles (entry-level analyst family). Example: \"\\\\b(data|business|operations) analyst\\\\b\"",
-  "_title_exclude": "Optional regex that replaces the default skip list (senior, manager, intern, engineer, clearance, ...).",
+  "title_include": "\\b(web )?scrap(er|ers|ing)\\b|\\bcrawl(er|ers|ing)\\b|\\bdata (acquisition|collection|extraction|ingestion|sourcing)\\b|\\bpython\\b|\\b(backend|back[- ]end) (engineer|developer)\\b|\\b(ai|a\\.i\\.|ml|ai/ml|ml/ai|machine learning|llm|genai|gen ai|generative ai|applied ai|nlp)\\b[^,;|]{0,25}\\b(engineer|developer)\\b",
+  "_title_include": "Regex for target titles. This one covers three tracks: web scraping / data acquisition engineer, Python developer, AI / ML engineer. Remove it to fall back to the built-in default (entry-level analyst roles).",
+  "title_exclude": "\\b(senior|sr|lead|principal|staff|manager|mgr|director|head|vp|vice president|chief|architect|intern|interns|internship|co-?op|summer|fellow|fellowship|clearance|cleared|part[- ]time|temporary|seasonal|iii|iv|v)\\b|\\bsr\\.|\\bts/sci\\b|\\b(level|grade)\\s*[3-5]\\b",
+  "_title_exclude": "Regex for titles to skip. Remove 'senior|sr|lead' if you are senior enough for those; 'iii|iv|v' and 'level 3-5' skip upper levels.",
   "_company_exclude": "Optional regex that replaces the default employer skip list (banks, healthcare providers, staffing, defense).",
 
   "linkedin_searches": [
-    ["business analyst", "103644278", "2"],
-    ["data analyst", "103644278", "2"],
-    ["operations analyst", "103644278", "2"],
-    ["business systems analyst", "103644278", "2"],
-    ["reporting analyst", "103644278", "2"]
+    ["web scraping engineer", "103644278", "2%2C3"],
+    ["data acquisition engineer", "103644278", "2%2C3"],
+    ["python developer", "103644278", "2%2C3"],
+    ["ai engineer", "103644278", "2%2C3"],
+    ["machine learning engineer", "103644278", "2%2C3"]
   ],
   "_linkedin_searches": "[keywords, LinkedIn geoId, experience filter]. 103644278 is the United States. For your state or metro, search LinkedIn jobs by location and copy geoId from the address bar. Experience: 1 internship, 2 entry level, 3 associate; '2%2C3' means both.",
 
@@ -48,7 +50,23 @@
   "_builtin_sites": "Add a regional Built In site if there is one near you, e.g. https://www.builtincolorado.com",
 
   "platforms": {
-    "master_resume": "resume/master.docx",
+    "resumes": {
+      "scraping": {
+        "file": "resume/master_scraping.docx",
+        "label": "Web scraping / data acquisition engineer",
+        "signals": ["scraping", "crawler", "crawling", "data acquisition", "data collection", "scrapy", "playwright", "selenium", "proxies", "anti-bot", "etl"]
+      },
+      "python": {
+        "file": "resume/master_python.docx",
+        "label": "Python developer",
+        "signals": ["python developer", "backend", "django", "flask", "fastapi", "rest api", "microservices", "postgresql", "docker"]
+      },
+      "ai": {
+        "file": "resume/master_ai.docx",
+        "label": "AI engineer",
+        "signals": ["ai engineer", "machine learning", "llm", "rag", "langchain", "embeddings", "vector database", "pytorch", "fine-tuning", "prompt"]
+      }
+    },
     "github": {
       "username": "your-github-username",
       "profile_readme_path": "../your-github-username",
@@ -64,7 +82,7 @@
     },
     "other": ["Handshake"]
   },
-  "_platforms": "Where MAKE CHANGES keeps your profile in sync (docs/CHANGES.md). master_resume: your main resume inside resume/. profile_readme_path and portfolio local_path: local git clones, relative to this folder. Leave a value empty to skip that platform.",
+  "_platforms": "Where MAKE CHANGES keeps your profile in sync (docs/CHANGES.md). resumes: one master resume per target track (file inside resume/, a label, and words in a posting that point to that track); RESUME picks the track per posting. A single master_resume entry (a path like resume/master.docx) also works. profile_readme_path and portfolio local_path: local git clones, relative to this folder. Leave a value empty to skip that platform.",
 
   "match_terms": {},
   "_match_terms": "Extra skills for 'joblayers.py match', e.g. {\"Epic\": [\"epic systems\"], \"Kusto\": [\"kql\"]}. Skills in profile.md Skill reality are added on their own.",
