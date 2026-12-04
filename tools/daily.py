@@ -31,6 +31,7 @@ HQ = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "sweeps"))
 import joblayers as jl  # noqa: E402
+import mix  # noqa: E402
 
 CACHE = os.path.join(HQ, "data", "posting_cache.json")
 MAX_AGE_DAYS = 30
@@ -208,6 +209,80 @@ def key_of(c):
     return (jl.norm(c["company"]), jl.norm(re.sub(r"\(.*?\)|-.*$", "", c["title"])))
 
 
+def gate_score(c, resumes, max_years):
+    """Gate one posting (needs c["text"]) and score it for each of its roles that is in resumes.
+    Returns (reason it was dropped or None, {role key: row})."""
+    m = c.get("meta") or {}
+    c["loc"] = c.get("loc") or m.get("location") or ""
+    c["company"] = c.get("company") or m.get("company") or ""
+    c["posted"] = c.get("posted") or (m.get("posted") or "")[:16]
+    if m.get("applicants"):
+        c["applicants"] = m["applicants"]
+    why = c.get("drop")
+    t = c.get("text") or ""
+    an = jl.analyze(t)
+    if not why and len(t) < 400:
+        why = "posting text could not be read"
+    if not why and an["sponsor_no"] and jl.NEEDS_SPONSOR:
+        why = "says no sponsorship"
+    if not why and (an["citizen"] or re.search(r"citizen only|citizens only", c.get("visa", ""), re.I)):
+        why = "citizenship, clearance or export control"
+    if not why and an["years_min"] is not None and an["years_min"] >= max_years:
+        why = "%d+ years" % an["years_min"]
+    if not why and jl.us_status(c["loc"]) == "no":
+        why = "outside the US"
+    if not why and too_old(c["posted"]):
+        why = "older than %d days" % MAX_AGE_DAYS
+    if why:
+        return why, {}
+    out = {}
+    for k in c["roles"]:
+        if k not in resumes:
+            continue
+        f = jl.fit_score(resumes[k], t)
+        out[k] = dict(c, fit=f["fit"], resume=f["resume"], a=an,
+                      add=[r[2] for r in f["rows"] if not r[4] and r[5] in ("strong", "working") and r[2].lower() not in jl.SOFT_TERMS][:4],
+                      gaps=[r[2] for r in f["rows"] if not r[4] and (r[5] == "does not have" or (r[5] == "unlisted" and r[2].lower() not in jl.SOFT_TERMS)) and r[0] >= 2][:4])
+    return None, out
+
+
+def too_old(posted):
+    """True only when the posted date reads as a date more than MAX_AGE_DAYS ago."""
+    mt = re.match(r"(\d{4}-\d{2}-\d{2})", str(posted or ""))
+    if not mt:
+        return False
+    try:
+        d = datetime.strptime(mt.group(1), "%Y-%m-%d").date()
+    except ValueError:
+        return False
+    return (datetime.now().date() - d).days > MAX_AGE_DAYS
+
+
+def slim(x):
+    """A row as it is kept on disk: no posting text."""
+    y = {k: v for k, v in x.items() if k not in ("text", "_board", "a", "meta")}
+    if "a" in x:
+        y["years"] = x["a"]["years_min"]
+    return y
+
+
+def pool_path(role, day=None):
+    return os.path.join(HQ, "runs", day or datetime.now().strftime("%Y-%m-%d"), role + "_pool.json")
+
+
+def save_pool(role, rows, day=None):
+    """Merge rows into the day's pool for a role (same company + title: the newer row wins) and return the pool."""
+    p = pool_path(role, day)
+    old = jl._load(p, []) if os.path.exists(p) else []
+    by = {key_of(r): r for r in old}
+    for r in rows:
+        by[key_of(r)] = r
+    pool = sorted(by.values(), key=lambda r: -r["fit"])
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    json.dump(pool, open(p, "w", encoding="utf-8"), indent=1)
+    return pool
+
+
 def main():
     for st in (sys.stdout, sys.stderr):  # Windows consoles and log files default to cp1252
         try:
@@ -299,40 +374,18 @@ def main():
     skipped = {}
     lists = {r["key"]: [] for r in roles}
     for c in cands:
-        m = c.get("meta") or {}
-        c["loc"] = c["loc"] or m.get("location") or ""
-        c["company"] = c["company"] or m.get("company") or ""
-        c["posted"] = c.get("posted") or (m.get("posted") or "")[:16]
-        if m.get("applicants"):
-            c["applicants"] = m["applicants"]
-        why = c.get("drop")
-        t = c.get("text") or ""
-        an = jl.analyze(t)
-        if not why and len(t) < 400:
-            why = "posting text could not be read"
-        if not why and an["sponsor_no"] and jl.NEEDS_SPONSOR:
-            why = "says no sponsorship"
-        if not why and (an["citizen"] or re.search(r"citizen only|citizens only", c.get("visa", ""), re.I)):
-            why = "citizenship, clearance or export control"
-        if not why and an["years_min"] is not None and an["years_min"] >= max_years:
-            why = "%d+ years" % an["years_min"]
-        if not why and jl.us_status(c["loc"]) == "no":
-            why = "outside the US"
+        why, rows = gate_score(c, resumes, max_years)
         if why:
             skipped[why] = skipped.get(why, 0) + 1
             continue
-        for k in c["roles"]:
-            if k not in lists:
-                continue
-            f = jl.fit_score(resumes[k], t)
-            row = dict(c, fit=f["fit"], resume=f["resume"], a=an,
-                       add=[r[2] for r in f["rows"] if not r[4] and r[5] in ("strong", "working") and r[2].lower() not in jl.SOFT_TERMS][:4],
-                       gaps=[r[2] for r in f["rows"] if not r[4] and (r[5] == "does not have" or (r[5] == "unlisted" and r[2].lower() not in jl.SOFT_TERMS)) and r[0] >= 2][:4])
+        for k, row in rows.items():
             lists[k].append(row)
 
+    # every gated, scored posting goes to the day's pool; the top N is picked from the pool by source mix
+    pools = {}
     for k in lists:
-        lists[k].sort(key=lambda r: -r["fit"])
-        lists[k] = lists[k][: a.top]
+        pools[k] = save_pool(k, [slim(x) for x in lists[k]])
+        lists[k] = mix.pick(pools[k], a.top, mix.load_mix())
 
     # H-1B history for what made the lists
     if not a.no_h1b:
@@ -360,39 +413,47 @@ def cell(s, n=60):
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
+def write_role(out, r, rows, day, top=50):
+    """Write runs/<day>/<role>.md and .json for one role's picked rows."""
+    counts = mix.counts(rows)
+    lines = ["# %s: top %d, %s" % (r["label"], len(rows), day), "",
+             "Match %% = how much of the posting you have (profile.md Skill reality). Resume %% = how much your "
+             "%s master already says. Add = skills you have that the resume should show for this posting. "
+             "Gap = asked for and not in your profile." % r["key"], "",
+             "Source mix (config/rules.json \"source_mix\"; empty slots go to the next best Match %): "
+             + ", ".join("%s %d/%d" % (g, counts.get(g, 0), q) for g, q in mix.quotas(top, mix.load_mix()).items())
+             + "".join(", %s %d" % (g, n) for g, n in counts.items() if g not in mix.load_mix()), "",
+             "| # | Match | Resume | Role | Company | Location | Posted | Years | H-1B | Add to resume | Gap | Link |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for i, x in enumerate(rows, 1):
+        yrs = x.get("years")
+        h = x.get("h1b")
+        lines.append("| %d | **%d%%** | %d%% | %s | %s | %s | %s | %s | %s | %s | %s | **[%s]** %s |" % (
+            i, x["fit"], x["resume"], cell(x["title"], 70), cell(x["company"], 40), cell(x["loc"], 40),
+            cell(x.get("posted"), 16), "%d+" % yrs if yrs is not None else "-",
+            ("0, check E-Verify" if h == 0 else h if h is not None else "-"),
+            cell(", ".join(x.get("add") or []), 50) or "-", cell(", ".join(x.get("gaps") or []), 50) or "-", x["src"], x["url"]))
+    lines += ["", "Full pool (every gated posting, all sources): runs/%s/%s_pool.json" % (day, r["key"]),
+              "To tailor: open the %s chat and say \"tailor #N\"." % r["label"]]
+    open(os.path.join(out, r["key"] + ".md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    json.dump(rows, open(os.path.join(out, r["key"] + ".json"), "w", encoding="utf-8"), indent=1)
+
+
 def write(lists, roles, skipped, board_stats, a):
     day = datetime.now().strftime("%Y-%m-%d")
     out = os.path.join(HQ, "runs", day)
     os.makedirs(out, exist_ok=True)
     index = ["# Morning jobs %s" % day, "",
-             "Top %d per role, ranked by Match %%. Gated already: no-sponsorship text, citizenship or clearance, %s+ years, outside the US, older than %d days."
+             "Top %d per role, picked by source mix (config/rules.json \"source_mix\"), then ranked by Match %%. Gated already: no-sponsorship text, citizenship or clearance, %s+ years, outside the US, older than %d days."
              % (a.top, jl.RULES.get("max_years_required", 5), MAX_AGE_DAYS), "",
              "| Role | Jobs | 75+ | 65 to 74 | File |", "|---|---|---|---|---|"]
     for r in roles:
         rows = lists[r["key"]]
-        f = os.path.join(out, r["key"] + ".md")
-        lines = ["# %s: top %d, %s" % (r["label"], len(rows), day), "",
-                 "Match %% = how much of the posting you have (profile.md Skill reality). Resume %% = how much your "
-                 "%s master already says. Add = skills you have that the resume should show for this posting. "
-                 "Gap = asked for and not in your profile." % r["key"], "",
-                 "| # | Match | Resume | Role | Company | Location | Posted | Years | H-1B | Add to resume | Gap | Link |",
-                 "|---|---|---|---|---|---|---|---|---|---|---|---|"]
-        for i, x in enumerate(rows, 1):
-            yrs = x["a"]["years_min"]
-            h = x.get("h1b")
-            lines.append("| %d | **%d%%** | %d%% | %s | %s | %s | %s | %s | %s | %s | %s | **[%s]** %s |" % (
-                i, x["fit"], x["resume"], cell(x["title"], 70), cell(x["company"], 40), cell(x["loc"], 40),
-                cell(x.get("posted"), 16), "%d+" % yrs if yrs is not None else "-",
-                ("0, check E-Verify" if h == 0 else h if h is not None else "-"),
-                cell(", ".join(x["add"]), 50) or "-", cell(", ".join(x["gaps"]), 50) or "-", x["src"], x["url"]))
-        lines += ["", "To tailor: open the %s chat and say \"tailor #N\"." % r["label"]]
-        open(f, "w", encoding="utf-8").write("\n".join(lines) + "\n")
-        json.dump([{k: v for k, v in x.items() if k not in ("text", "_board", "a", "meta")} | {"years": x["a"]["years_min"]}
-                   for x in rows], open(os.path.join(out, r["key"] + ".json"), "w", encoding="utf-8"), indent=1)
+        write_role(out, r, rows, day, a.top)
         index.append("| %s | %d | %d | %d | runs/%s/%s.md |" % (r["label"], len(rows), sum(1 for x in rows if x["fit"] >= 75),
                                                                sum(1 for x in rows if 65 <= x["fit"] < 75), day, r["key"]))
     index += ["", "Skipped at the gate: " + (", ".join("%s %d" % kv for kv in sorted(skipped.items(), key=lambda kv: -kv[1])) or "none"),
-              "Sources: employer boards%s, LinkedIn, Built In, YC, Wellfound. ZipRecruiter, Indeed, Hiring Cafe and Google Jobs: in the role chat."
+              "Sources: employer boards%s, LinkedIn, Built In, YC, Wellfound. ZipRecruiter, Indeed, Hiring Cafe, Google Jobs and Handshake: added in the role chat with tools/mix.py add."
               % (" (skipped: --quick)" if a.quick else ""), ""]
     if board_stats:
         index.append("Boards read: " + "; ".join("%s %d (%d failed)" % (k, v["boards"], v["fail"]) for k, v in board_stats.items()))

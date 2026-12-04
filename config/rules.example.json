@@ -169,5 +169,7 @@
   "_match_terms": "Extra skills for 'joblayers.py match', e.g. {\"Epic\": [\"epic systems\"], \"Kusto\": [\"kql\"]}. Skills in profile.md Skill reality are added on their own.",
 
   "chat_names": {},
-  "_chat_names": "Optional labels for Claude desktop local tasks shown by tools/recent_chats.py, e.g. {\"local_fc23baeb\": \"JOBS (local task)\"}"
+  "_chat_names": "Optional labels for Claude desktop local tasks shown by tools/recent_chats.py, e.g. {\"local_fc23baeb\": \"JOBS (local task)\"}",
+  "source_mix": {"LinkedIn": 20, "ZipRecruiter": 10, "Hiring Cafe": 10, "Indeed": 10, "Google Jobs": 10, "Handshake": 10, "Company site": 10, "Built In": 10, "YC/Wellfound": 10},
+  "_source_mix": "Share of each role's daily top 50, in percent (add up to 100). LinkedIn 20 = 10 rows, each 10 = 5 rows. A source with too few good postings leaves its slots to the next best Match % from any source. ZipRecruiter, Indeed, Hiring Cafe, Google Jobs and Handshake are added in the role chat (tools/mix.py add)."
 }
