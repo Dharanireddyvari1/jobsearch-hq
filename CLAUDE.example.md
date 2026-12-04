@@ -19,8 +19,8 @@ Copy this file to `CLAUDE.md` and fill in the brackets. `CLAUDE.md` is in `.giti
 
 ## Chats
 - **RUN:** reads everything and changes nothing except files in runs/ and handoff/ (and profile.md facts, with a version bump). Starts when I say "start the run". Playbook: docs/RUN.md.
-- **RESUME:** builds tailored resumes and answers in resume/builds/<Company>_<ReqID>/.
-- **MAKE CHANGES:** applies the changes RUN queues in handoff/changes_queue.md, only after I say "apply changes".
+- **RESUME:** checks my resume against a posting and builds tailored resumes and answers in resume/builds/<Company>_<ReqID>/. Starts with /resume <link>. Playbook: docs/RESUME.md.
+- **MAKE CHANGES:** applies the changes queued in handoff/changes_queue.md to profile.md, my master resume, GitHub, my portfolio and LinkedIn (config/rules.json "platforms"), only after I say "apply changes". Starts with /changes. Playbook: docs/CHANGES.md.
 
 ## Safety
 - Never type passwords, card numbers, SSN or ID numbers anywhere.

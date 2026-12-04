@@ -21,6 +21,7 @@ Personal rules come from `config/rules.json` (copy `config/rules.example.json`).
 
 - `python3 -I tools/joblayers.py live <posting url>`: still open? Already applied to or built?
 - `python3 -I tools/joblayers.py jd <url> -o resume/builds/<Company>_<ReqID>/jd_source.md`: the full posting text from the employer's own system (Workday, Greenhouse, Lever, Ashby, SmartRecruiters, any page with JobPosting data, or LinkedIn's public page), with flags. Prefer the employer's URL: a LinkedIn copy can be cut short.
+- `python3 -I tools/joblayers.py match <resume> <posting url or jd_source.md> [-o match.md]`: which skills and tools the posting asks for (required, duties or preferred) are on the resume. Missing ones are split by `profile.md` Skill reality into "add" (you have it), "ask me first" (not listed) and "real gaps" (Does not have; never add). Exit code 1 if a "Does not have" item is on the resume. Extra terms: `config/rules.json` "match_terms".
 - `python3 -I tools/joblayers.py h1b "<employer name>"`: LCA count, filing names, analyst titles and latest year (cached 30 days). Still check parent and subsidiary names by hand.
 
 ## MAKE CHANGES (and anything you will send)

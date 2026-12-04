@@ -47,6 +47,28 @@
   "builtin_sites": ["https://builtin.com"],
   "_builtin_sites": "Add a regional Built In site if there is one near you, e.g. https://www.builtincolorado.com",
 
+  "platforms": {
+    "master_resume": "resume/master.docx",
+    "github": {
+      "username": "your-github-username",
+      "profile_readme_path": "../your-github-username",
+      "repos": ["your-github-username/project-one"]
+    },
+    "portfolio": {
+      "url": "https://your-portfolio.example.com",
+      "local_path": "../portfolio",
+      "build_command": ""
+    },
+    "linkedin": {
+      "url": "https://www.linkedin.com/in/your-handle"
+    },
+    "other": ["Handshake"]
+  },
+  "_platforms": "Where MAKE CHANGES keeps your profile in sync (docs/CHANGES.md). master_resume: your main resume inside resume/. profile_readme_path and portfolio local_path: local git clones, relative to this folder. Leave a value empty to skip that platform.",
+
+  "match_terms": {},
+  "_match_terms": "Extra skills for 'joblayers.py match', e.g. {\"Epic\": [\"epic systems\"], \"Kusto\": [\"kql\"]}. Skills in profile.md Skill reality are added on their own.",
+
   "chat_names": {},
   "_chat_names": "Optional labels for Claude desktop local tasks shown by tools/recent_chats.py, e.g. {\"local_fc23baeb\": \"JOBS (local task)\"}"
 }

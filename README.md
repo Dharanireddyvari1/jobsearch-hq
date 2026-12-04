@@ -36,28 +36,33 @@ cd jobsearch-hq
 ```
 
 ```bash
-cp CLAUDE.example.md CLAUDE.md && cp profile.example.md profile.md && cp config/rules.example.json config/rules.json
+./setup.sh
 ```
+
+`setup.sh` checks Python, curl and git, copies the three templates to your own private files (it never overwrites them) and creates `resume/builds/`, `resume/outcomes.csv` and `handoff/changes_queue.md`. Safe to run again.
 
 Then:
 
-1. Fill in `CLAUDE.md` (who you are, your rules) and `profile.md` (targets, scoring rubric, skill reality, pinned wording). Be honest in "Skill reality": the chats never claim a skill that isn't listed there.
-2. Edit `config/rules.json`: set `needs_sponsorship`, your banned strings and wording rules, and your LinkedIn searches (keywords and location geoId).
-3. Test the board scan on a small slice:
+1. Put your master resume in `resume/` (for example `resume/master.docx`).
+2. Fill in `CLAUDE.md` (who you are, your rules) and `profile.md` (targets, scoring rubric, skill reality, pinned wording). Be honest in "Skill reality": the chats never claim a skill that isn't listed there.
+3. Edit `config/rules.json`: set `needs_sponsorship`, your banned strings and wording rules, your LinkedIn searches (keywords and location geoId), and `platforms` (master resume path, GitHub username and local clones, portfolio repo and URL, LinkedIn URL).
+4. Test the board scan on a small slice:
 
 ```bash
 python3 -I tools/joblayers.py scan -H 48 -L 200
 ```
 
-4. Open Claude Code in this folder and say "start the run".
+5. Open Claude Code in this folder and use the slash commands below.
 
 ## The three chats
 
 You can run everything in one chat, but it works best as three, each opened in this folder:
 
-- **RUN:** the daily search. Reads everything, changes only `runs/`, `handoff/` and facts in `profile.md`.
-- **RESUME:** builds a tailored resume, cover letter and form answers for one posting in `resume/builds/<Company>_<ReqID>/`, using only facts from `profile.md`.
-- **MAKE CHANGES:** applies the changes RUN queues in `handoff/changes_queue.md` (profile, LinkedIn text, portfolio), only after you say "apply changes".
+| Chat | Start it with | Playbook | What it does |
+| :- | :- | :- | :- |
+| **RUN** | `/run` or "start the run" | [docs/RUN.md](docs/RUN.md) | The daily search. Reads everything, changes only `runs/`, `handoff/` and facts in `profile.md`. |
+| **RESUME** | `/resume <job link>` (or `/match <job link>` for a quick check) | [docs/RESUME.md](docs/RESUME.md) | Checks your resume against the posting (`joblayers.py match`), then builds a tailored resume, cover letter and form answers in `resume/builds/<Company>_<ReqID>/`, using only facts from `profile.md`. |
+| **MAKE CHANGES** | `/changes`, then "apply changes" | [docs/CHANGES.md](docs/CHANGES.md) | Applies what the other chats queued in `handoff/changes_queue.md` to `profile.md`, your master resume, GitHub, your portfolio and LinkedIn, so every platform says the same thing. Pushes and posts only after your "yes". |
 
 `python3 -I tools/recent_chats.py -H 24` lets each chat see what the others did.
 
@@ -69,6 +74,7 @@ You can run everything in one chat, but it works best as three, each opened in t
 | `tools/joblayers.py live` | Is a posting still open? Already applied to this req? |
 | `tools/joblayers.py jd` | Full posting text from the employer's own system |
 | `tools/joblayers.py h1b` | H-1B LCA filings for an employer (h1bdata.info) |
+| `tools/joblayers.py match` | Resume vs job description: coverage, what you can honestly add, real gaps |
 | `tools/joblayers.py lint` | Checks your materials against your rules before you send them |
 | `tools/joblayers.py clean` | Removes invisible characters from .md, .txt, .html and .docx |
 | `tools/sweeps/li_sweep.py` | LinkedIn public search sweep with full posting reads |

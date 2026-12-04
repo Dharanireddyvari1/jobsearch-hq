@@ -11,6 +11,9 @@
   lint   Rule checks (dashes, banned strings, your own wording rules, hidden characters,
          AI-writing tells) on any file, .docx or live page.                              (MAKE CHANGES)
   clean  Remove invisible characters and odd spaces from .md, .txt, .html and .docx files.
+  match  Check a resume against a job description: which skills and tools the posting asks for are
+         on the resume, which are missing, and which of those you can honestly add (profile.md
+         "Skill reality") versus must never add.                                         (RESUME)
 
 Personal rules live in config/rules.json (copy config/rules.example.json). Nothing personal is in this file.
 Board registry: tools/boards/ ("Employer registry by the career-ops contributors, CC BY 4.0,
@@ -1243,6 +1246,169 @@ def cmd_h1b(a):
     _save(H1B_CACHE, cache)
 
 
+# ----------------------------------------------------------------------------- match (RESUME)
+
+# Skills and tools a posting can ask for: canonical name -> other spellings. Add your own in
+# config/rules.json "match_terms" (same shape). Terms from profile.md "Skill reality" are added too.
+MATCH_TERMS = {
+    "SQL": ["sql", "t-sql", "pl/sql", "postgresql", "postgres", "mysql", "sql server"],
+    "Excel": ["excel", "spreadsheets", "vlookup", "xlookup", "pivot tables", "pivot table"],
+    "Power BI": ["power bi", "powerbi", "dax"], "Tableau": ["tableau"], "Looker": ["looker", "lookml"],
+    "Python": ["python", "pandas", "numpy"], "R": ["r programming", "rstudio", "tidyverse"],
+    "SAS": ["sas"], "SPSS": ["spss"], "VBA": ["vba", "macros"], "Power Query": ["power query"],
+    "Power Automate": ["power automate"], "Power Apps": ["power apps", "powerapps"],
+    "Snowflake": ["snowflake"], "BigQuery": ["bigquery"], "Redshift": ["redshift"], "Databricks": ["databricks"],
+    "dbt": ["dbt"], "Airflow": ["airflow"], "Spark": ["spark", "pyspark"], "ETL": ["etl", "elt", "data pipelines", "data pipeline"],
+    "AWS": ["aws", "amazon web services"], "Azure": ["azure"], "GCP": ["gcp", "google cloud"],
+    "Google Analytics": ["google analytics", "ga4"], "Alteryx": ["alteryx"], "Qlik": ["qlik", "qlikview", "qlik sense"],
+    "Salesforce": ["salesforce", "sfdc"], "SAP": ["sap", "s/4hana"], "Oracle": ["oracle"], "NetSuite": ["netsuite"],
+    "Workday": ["workday hcm", "workday financials"], "ServiceNow": ["servicenow"], "HubSpot": ["hubspot"],
+    "Jira": ["jira"], "Confluence": ["confluence"], "Visio": ["visio"], "Lucidchart": ["lucidchart"],
+    "SharePoint": ["sharepoint"], "Smartsheet": ["smartsheet"], "Asana": ["asana"],
+    "Git": ["git", "github", "gitlab"], "Java": ["java"], "JavaScript": ["javascript", "typescript"],
+    "HTML/CSS": ["html", "css"], "REST APIs": ["rest api", "rest apis", "apis", "api"],
+    "Machine learning": ["machine learning", "ml models", "predictive modeling", "predictive models"],
+    "Statistics": ["statistics", "statistical analysis", "regression", "hypothesis testing"],
+    "A/B testing": ["a/b testing", "a/b tests", "experimentation"],
+    "Data visualization": ["data visualization", "dashboards", "dashboard", "dashboarding"],
+    "Data modeling": ["data modeling", "data models", "dimensional modeling", "star schema"],
+    "Data quality": ["data quality", "data validation", "data integrity", "data cleansing", "data cleaning"],
+    "Data governance": ["data governance", "master data"],
+    "Reporting": ["reporting", "reports", "kpi", "kpis", "metrics"],
+    "Requirements gathering": ["requirements gathering", "business requirements", "requirements documentation", "brd", "user stories", "functional requirements"],
+    "Process improvement": ["process improvement", "process mapping", "workflow", "lean", "six sigma", "root cause"],
+    "Stakeholder management": ["stakeholders", "stakeholder management", "cross-functional", "cross functional"],
+    "Agile": ["agile", "scrum", "sprint", "kanban"], "UAT": ["uat", "user acceptance testing", "test cases"],
+    "Project management": ["project management", "pmp", "project plans"],
+    "Financial analysis": ["financial analysis", "financial modeling", "forecasting", "budgeting", "variance analysis"],
+    "Communication": ["communication skills", "presentations", "present findings", "written and verbal"],
+    "CRM": ["crm"], "ERP": ["erp"], "Microsoft Office": ["microsoft office", "ms office", "office 365", "microsoft 365"],
+    "PowerPoint": ["powerpoint"], "Word": ["microsoft word"],
+}
+REQ_HEAD = re.compile(r"(require|qualifications|must have|what you.ll need|what we.re looking for|who you are|you have|minimum|basic)", re.I)
+PREF_HEAD = re.compile(r"(preferred|nice to have|bonus|plus\b|desired|ideally)", re.I)
+DUTY_HEAD = re.compile(r"(responsibilit|what you.ll do|the role|duties|day to day|you will)", re.I)
+
+
+def doc_text(src):
+    """Plain text from a URL, .docx, .html, .md or .txt. A jobsearch-hq jd_source.md gives only its posting."""
+    if re.match(r"https?://", src):
+        r = fetch_posting(src)
+        if not r["text"]:
+            sys.exit("could not read %s; save the posting text to a file and pass that" % src)
+        return r["text"]
+    if src.lower().endswith(".docx"):
+        with zipfile.ZipFile(src) as z:
+            xml = z.read("word/document.xml").decode("utf-8", "replace")
+        return html_text(re.sub(r"</w:p>", "\n", xml))
+    if src.lower().endswith(".pdf"):
+        sys.exit("%s: PDFs are not read here; pass the .docx or .md the PDF was made from" % src)
+    t = open(src, encoding="utf-8", errors="replace").read().lstrip("﻿")
+    if src.lower().endswith((".html", ".htm")):
+        return html_text(t)
+    i = t.find("\n## Posting\n")
+    return t[i + 12:] if i >= 0 else t
+
+
+def term_rx(alias):
+    a = re.escape(alias.lower()).replace(r"\ ", r"[\s-]+")
+    return re.compile(r"(?<![a-z0-9+#])" + a + r"(?![a-z0-9+#])", re.I)
+
+
+def skill_reality():
+    """profile.md "Skill reality": {"strong": [...], "working": [...], "does not have": [...]}."""
+    out = {"strong": [], "working": [], "does not have": []}
+    try:
+        t = open(PROFILE, encoding="utf-8").read()
+    except Exception:
+        return out
+    for key in out:
+        m = re.search(r"^-\s*\*\*%s:?\*\*:?\s*(.+)$" % re.escape(key), t, re.I | re.M)
+        if not m:
+            continue
+        body = re.sub(r"\([^)]*\)|\[|\]|;.*$", "", m.group(1))
+        out[key] = [x.strip(" .") for x in re.split(r",|/(?=\s)", body) if x.strip(" .") and x.strip(" .") != "..." and len(x.strip()) < 40]
+    return out
+
+
+def jd_sections(text):
+    """Tag each line of a posting as req, pref, duty or other by the nearest heading above it."""
+    tag, out = "other", []
+    for line in text.splitlines():
+        ln = line.strip()
+        if ln and len(ln) < 70 and not ln.startswith("-") and (ln.endswith(":") or ln.istitle() or ln.isupper() or ln.startswith("#")):
+            tag = "pref" if PREF_HEAD.search(ln) else "req" if REQ_HEAD.search(ln) else "duty" if DUTY_HEAD.search(ln) else tag
+        lt = tag
+        if PREF_HEAD.search(ln) and tag != "pref":
+            lt = "pref"  # "Tableau a plus" inside a requirements list
+        out.append((lt, ln))
+    return out
+
+
+def cmd_match(a):
+    resume, jd = doc_text(a.resume), doc_text(a.jd)
+    real = skill_reality()
+    terms = {k: list(v) for k, v in MATCH_TERMS.items()}
+    for k, v in (RULES.get("match_terms") or {}).items():
+        terms.setdefault(k, []).extend(v if isinstance(v, list) else [v])
+    status = {}
+    for key, items in real.items():
+        for it in items:
+            hit = next((k for k, v in terms.items() if it.lower() == k.lower() or it.lower() in v), None)
+            if not hit:
+                hit = it
+                terms[it] = [it.lower()]
+            status[hit] = key
+    for k in terms:
+        terms[k] = sorted({k.lower(), *[x.lower() for x in terms[k]]}, key=len, reverse=True)
+    lines = jd_sections(jd)
+    weight = {"req": 3, "duty": 2, "other": 2, "pref": 1}
+    rows = []
+    for k, aliases in terms.items():
+        rxs = [term_rx(x) for x in aliases]
+        where = [tag for tag, ln in lines if any(r.search(ln) for r in rxs)]
+        if not where:
+            continue
+        kind = "required" if "req" in where else "duties" if "duty" in where else "preferred" if set(where) == {"pref"} else "mentioned"
+        w = max(weight[t] for t in where)
+        on = any(r.search(resume) for r in rxs)
+        rows.append((w, len(where), k, kind, on, status.get(k, "unlisted")))
+    rows.sort(key=lambda r: (-r[0], -r[1], r[2].lower()))
+    total = sum(r[0] for r in rows) or 1
+    got = sum(r[0] for r in rows if r[4])
+    score = round(100 * got / total)
+    an = analyze(jd)
+    out = ["# Resume vs job description", "",
+           "- resume: %s" % a.resume, "- posting: %s" % a.jd,
+           "- keyword coverage: **%d%%** (%d of %d terms; required terms weigh 3, duties 2, preferred 1)" % (score, sum(1 for r in rows if r[4]), len(rows)),
+           "- posting asks for years: %s" % (an["years_min"] if an["years_min"] is not None else "none stated"),
+           "- sponsorship text: %s" % (" | ".join(an["sponsor_no"]) or ("none" if not an["sponsor_any"] else "mentions: " + " | ".join(an["sponsor_any"]))),
+           "- citizenship or clearance: %s" % (" | ".join(an["citizen"]) or "none"),
+           "", "Coverage counts words, not fit. A recruiter still reads the bullets: the score in profile.md rubric comes from reading the posting.", "",
+           "| Term | Posting | On resume | profile.md |", "| :- | :- | :- | :- |"]
+    for w, n, k, kind, on, st in rows:
+        out.append("| %s | %s%s | %s | %s |" % (k, kind, " x%d" % n if n > 1 else "", "yes" if on else "**no**", st))
+    add = [r for r in rows if not r[4] and r[5] in ("strong", "working")]
+    ask = [r for r in rows if not r[4] and r[5] == "unlisted"]
+    gap = [r for r in rows if not r[4] and r[5] == "does not have"]
+    bad = [r for r in rows if r[4] and r[5] == "does not have"]
+    out += ["", "## What to do", ""]
+    if bad:
+        out.append("- **FAIL: on the resume but listed under 'Does not have':** %s. Remove them." % ", ".join(r[2] for r in bad))
+    out.append("- **Add (you have these, per Skill reality):** %s" % (", ".join("%s (%s)" % (r[2], r[3]) for r in add) or "nothing"))
+    out.append("- **Ask me first (not in Skill reality):** %s. If yes, add it to profile.md Skill reality before it goes on the resume." % (", ".join("%s (%s)" % (r[2], r[3]) for r in ask) or "nothing"))
+    out.append("- **Real gaps (never add):** %s" % (", ".join("%s (%s)" % (r[2], r[3]) for r in gap) or "none"))
+    if not any(real.values()):
+        out.append("- profile.md has no Skill reality yet, so nothing could be marked safe to add. Fill it in first.")
+    text = "\n".join(out) + "\n"
+    if a.out:
+        with open(a.out, "w", encoding="utf-8") as f:
+            f.write(text)
+        print("wrote %s" % a.out)
+    print(text)
+    sys.exit(1 if bad else 0)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
@@ -1281,6 +1447,11 @@ def main():
     s.add_argument("targets", nargs="+")
     s.add_argument("-w", "--write", action="store_true", help="change the files (default: report only)")
     s.set_defaults(fn=cmd_clean)
+    s = sub.add_parser("match", help="resume vs job description: covered, missing, safe to add")
+    s.add_argument("resume", help="your resume: .docx, .md, .txt or .html")
+    s.add_argument("jd", help="the posting: a URL, or a file such as resume/builds/<Company>_<Req>/jd_source.md")
+    s.add_argument("-o", "--out", help="also write the report to this file (for example resume/builds/<Company>_<Req>/match.md)")
+    s.set_defaults(fn=cmd_match)
     a = ap.parse_args()
     if not getattr(a, "fn", None):
         ap.print_help()
