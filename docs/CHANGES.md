@@ -29,7 +29,7 @@ For every queued item, show: the fact, each platform it touches, and the exact b
 
 ## 3. Apply, in this order
 1. **profile.md**: edit the fact, bump the version in the title line.
-2. **Master resumes** (`platforms.resumes`, one per track): apply the change to every track master it belongs in (a new fact usually touches all of them; a track-specific bullet only its own), then `python3 -I tools/joblayers.py lint <file>` on each.
+2. **Master resumes** (`platforms.resumes`, one per track): edit `resume/src/master_<track>.json` for every track the change belongs in and rebuild with `node tools/resume_docx.js` (a new fact usually touches all of them; a track-specific bullet only its own), then `python3 -I tools/joblayers.py lint <file>` on each.
 3. **GitHub** (`platforms.github`):
    - Profile README: the local clone in `profile_readme_path` (the `<username>/<username>` repo). Edit, show `git diff`, and commit and push only after my "yes".
    - Project repos in `repos`: README and description text only, same diff, "yes", push. Repo descriptions and topics: `gh repo edit <owner>/<repo> --description "..."` after my "yes".

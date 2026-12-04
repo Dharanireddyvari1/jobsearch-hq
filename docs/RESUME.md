@@ -23,13 +23,13 @@ What the RESUME chat does when you paste a job link (or say "build for <link>").
 
 ## 4. Build
 In `resume/builds/<Company>_<ReqID>/`:
-- `resume.md` (and `resume.docx` if I ask): reorder and reword real bullets toward the posting's duties and terms. Use the posting's own words for skills I really have. Never add a "Does not have" item, a tool not in Skill reality, a title I never held or a number I did not give.
+- `resume.json` and `resume.docx` (copy the track's `resume/src/master_<track>.json`, edit it, then `node tools/resume_docx.js resume/builds/<Company>_<ReqID>/resume.json resume/builds/<Company>_<ReqID>/resume.docx`): reorder and reword real bullets toward the posting's duties and terms. Use the posting's own words for skills I really have. Never add a "Does not have" item, a tool not in Skill reality, a title I never held or a number I did not give.
 - `cover_letter.md` if the posting asks for one: short, specific to the company, no AI-writing tells.
 - `answers.md`: form answers (work authorization exactly as in `profile.md`, salary, start date, "why us").
 - `notes.md`: track, fit score, odds, what changed versus the master and why.
 
 ## 5. Check before handing over
-- `python3 -I tools/joblayers.py match resume/builds/<Company>_<ReqID>/resume.md resume/builds/<Company>_<ReqID>/jd_source.md -o resume/builds/<Company>_<ReqID>/match_after.md`: coverage up, no FAIL, nothing under "Real gaps" added.
+- `python3 -I tools/joblayers.py match resume/builds/<Company>_<ReqID>/resume.docx resume/builds/<Company>_<ReqID>/jd_source.md -o resume/builds/<Company>_<ReqID>/match_after.md`: coverage up, no FAIL, nothing under "Real gaps" added.
 - `python3 -I tools/joblayers.py lint resume/builds/<Company>_<ReqID>/*.md` (and the .docx): no FAIL.
 - Report: fit score, coverage before and after, the honest gaps, files built, the apply link.
 
